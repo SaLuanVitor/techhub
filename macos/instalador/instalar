@@ -1,0 +1,11 @@
+#!/bin/bash
+# Executável do app instalador: roda o instalar.sh que vem dentro do app.
+# Aberto pelo Finder não há terminal, por isso a saída vai para um registro e a falha vira diálogo.
+PACOTE="$(cd "$(dirname "$0")/../Resources/pacote" && pwd)"
+REGISTRO="$HOME/Library/Logs/techhub-instalacao.log"
+mkdir -p "$(dirname "$REGISTRO")"
+if bash "$PACOTE/instalar.sh" >"$REGISTRO" 2>&1; then
+    exit 0
+fi
+command -v osascript >/dev/null && osascript -e "display dialog \"A instalação do TechHub falhou. O que aconteceu está em ~/Library/Logs/techhub-instalacao.log\" buttons {\"OK\"} default button 1 with icon stop with title \"TechHub\""
+exit 1

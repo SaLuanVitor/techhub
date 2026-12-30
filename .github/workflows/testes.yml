@@ -1,0 +1,48 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  versao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash ferramentas/conferir-versao.sh
+
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ['testar.ps1', 'testar-novidades.ps1 -Parte atualizacao', 'testar-novidades.ps1 -Parte contas']
+    steps:
+      - uses: actions/checkout@v7
+      - shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File windows\testes\${{ matrix.suite }}
+
+  linux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [testar, testar-atualizacao]
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash linux/testes/${{ matrix.suite }}.sh
+
+  macos:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [testar, testar-atualizacao]
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash macos/testes/${{ matrix.suite }}.sh

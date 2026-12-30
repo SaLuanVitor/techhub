@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    uses: ./.github/workflows/testes.yml
+
+  pacotes:
+    needs: testes
+    strategy:
+      matrix:
+        include:
+          - { sistema: windows, runner: ubuntu-latest }
+          - { sistema: linux, runner: ubuntu-latest }
+          - { sistema: macos, runner: macos-latest }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash ferramentas/conferir-versao.sh "${GITHUB_REF_NAME#v}"
+      - run: bash ferramentas/montar-pacotes.sh ${{ matrix.sistema }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pacote-${{ matrix.sistema }}
+          path: saida/techhub-*
+          if-no-files-found: error
+
+  publicar:
+    needs: pacotes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: saida
+          merge-multiple: true
+      - name: Versão, SHA-256 e notas
+        run: |
+          versao="${GITHUB_REF_NAME#v}"
+          cd saida
+          echo "$versao" > versao.txt
+          sha256sum techhub-windows.zip techhub-linux.tar.gz techhub-macos.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          awk -v v="## $versao" '$0 == v { sim = 1; next } /^## / { sim = 0 } sim' ../CHANGELOG.md > ../notas.md
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" saida/* --verify-tag --title "TechHub ${GITHUB_REF_NAME#v}" --notes-file notas.md

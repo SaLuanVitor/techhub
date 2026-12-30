@@ -1,0 +1,6 @@
+# Compilado no macOS pela release
+/macos/app/mac/TechHub
+/saida/
+.DS_Store
+Thumbs.db
+__pycache__/
