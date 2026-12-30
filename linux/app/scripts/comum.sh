@@ -616,7 +616,7 @@ _candidatos_navegador() {
     printf '%s\n' "${NAVEGADORES[@]}"
     [ "$SO" = mac ] && return
     _navegadores_desktop | while IFS= read -r n; do echo "desktop:$n"; done
-}
+} 2>/dev/null   # quem lê para no primeiro que serve, e o echo seguinte reclamaria do pipe fechado
 
 navegador_usuario() {
     local falso="${CMC_NAVEGADOR_FALSO:-$CMC_EXE_FALSO}"

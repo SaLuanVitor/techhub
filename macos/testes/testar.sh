@@ -125,8 +125,9 @@ sleep 0.3
 FOTO_PS=''
 conferir 'processo com a pasta da conta é achado' '[ "$(pids_da_conta "$I")" = "$PID_FALSO" ]'
 printf '#!/bin/bash\necho "0x01 0 99999 maquina Outra janela"\n' > "$RAIZ/bin/wmctrl"; chmod +x "$RAIZ/bin/wmctrl"
+printf '#!/bin/bash\necho 0\n' > "$RAIZ/bin/osascript"; chmod +x "$RAIZ/bin/osascript"   # no Mac, quem conta as janelas é ele
 conferir 'sem janela à vista é segundo plano' '[ "$(PATH="$RAIZ/bin:$PATH" estado_abertura "$I")" = "segundo plano" ]'
-printf '#!/bin/bash\necho "0x01 0 %s maquina VS Code"\n' "$PID_FALSO" > "$RAIZ/bin/wmctrl"
+printf '#!/bin/bash\necho "0x01 0 %s maquina VS Code"\n' "$PID_FALSO" > "$RAIZ/bin/wmctrl"; printf '#!/bin/bash\necho 1\n' > "$RAIZ/bin/osascript"
 conferir 'com janela é aberta' '[ "$(PATH="$RAIZ/bin:$PATH" estado_abertura "$I")" = aberta ]'
 conferir 'sem como ver janelas, processo vivo conta como aberta' '[ "$(PATH=/usr/bin:/bin estado_abertura "$I")" = aberta ]'
 kill "$PID_FALSO" 2>/dev/null; wait "$PID_FALSO" 2>/dev/null

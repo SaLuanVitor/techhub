@@ -134,8 +134,9 @@ sleep 0.3
 FOTO_PS=''
 conferir 'processo com a pasta da conta é achado' '[ "$(pids_da_conta "$I")" = "$PID_FALSO" ]'
 printf '#!/bin/bash\necho "0x01 0 99999 maquina Outra janela"\n' > "$RAIZ/bin/wmctrl"; chmod +x "$RAIZ/bin/wmctrl"
+printf '#!/bin/bash\necho 0\n' > "$RAIZ/bin/osascript"; chmod +x "$RAIZ/bin/osascript"   # no Mac, quem conta as janelas é ele
 conferir 'sem janela à vista é segundo plano' '[ "$(PATH="$RAIZ/bin:$PATH" estado_abertura "$I")" = "segundo plano" ]'
-printf '#!/bin/bash\necho "0x01 0 %s maquina VS Code"\n' "$PID_FALSO" > "$RAIZ/bin/wmctrl"
+printf '#!/bin/bash\necho "0x01 0 %s maquina VS Code"\n' "$PID_FALSO" > "$RAIZ/bin/wmctrl"; printf '#!/bin/bash\necho 1\n' > "$RAIZ/bin/osascript"
 conferir 'com janela é aberta' '[ "$(PATH="$RAIZ/bin:$PATH" estado_abertura "$I")" = aberta ]'
 conferir 'sem como ver janelas, processo vivo conta como aberta' '[ "$(PATH=/usr/bin:/bin estado_abertura "$I")" = aberta ]'
 kill "$PID_FALSO" 2>/dev/null; wait "$PID_FALSO" 2>/dev/null
@@ -236,15 +237,16 @@ unset CMC_EXE_FALSO CMC_NAVEGADOR_FALSO CMC_CODEX_CLI
 
 echo 'Claude Code não é o Claude sem perfil'
 mkdir -p "$RAIZ/bin2/.local/bin"
-cp "$(command -v sleep)" "$RAIZ/bin2/.local/bin/claude"; cp "$(command -v sleep)" "$RAIZ/bin2/claude-desktop"
+# Cópia do bash, e não do sleep: no Ubuntu 26.04 o sleep é o coreutils, que recusa outro nome
+cp "$(command -v bash)" "$RAIZ/bin2/.local/bin/claude"; cp "$(command -v bash)" "$RAIZ/bin2/claude-desktop"
 mkdir -p "$RAIZ/bin3/.local/bin"; printf '#!/bin/bash\nsleep 30\n' > "$RAIZ/bin3/.local/bin/claude"; chmod +x "$RAIZ/bin3/.local/bin/claude"
-"$RAIZ/bin2/.local/bin/claude" 30 & CODE=$!
+"$RAIZ/bin2/.local/bin/claude" -c 'sleep 30; :' & CODE=$!
 "$RAIZ/bin3/.local/bin/claude" & CODE2=$!   # aberto sem argumentos, como no terminal
-"$RAIZ/bin2/claude-desktop" 30 & DESK=$!
+"$RAIZ/bin2/claude-desktop" -c 'sleep 30; :' & DESK=$!
 sleep 0.3; PADRAO="$(pids_claude_padrao | tr '\n' ' ')"
-conferir 'o Claude Code (claude no terminal) fica de fora' '! printf " %s" "$PADRAO" | grep -qw "$CODE" && ! printf " %s" "$PADRAO" | grep -qw "$CODE2"'
+conferir 'o Claude Code (claude no terminal) fica de fora' 'kill -0 "$CODE" && kill -0 "$CODE2" && ! printf " %s" "$PADRAO" | grep -qw "$CODE" && ! printf " %s" "$PADRAO" | grep -qw "$CODE2"'
 conferir 'o app do Claude entra' 'printf " %s" "$PADRAO" | grep -qw "$DESK"'
-pkill -P "$CODE2" 2>/dev/null; kill "$CODE" "$CODE2" "$DESK" 2>/dev/null
+for p in "$CODE" "$CODE2" "$DESK"; do pkill -P "$p" 2>/dev/null; done; kill "$CODE" "$CODE2" "$DESK" 2>/dev/null
 
 
 echo 'Janela de escolha única'
@@ -281,7 +283,9 @@ if [ "$SO" = linux ]; then
     conferir 'com o padrão também aberto, fica o padrão' '[ "$NAV_ID" = desktop:brave-browser.desktop ]'
     CMC_ABERTOS='io.gitlab.librewolf-community'; navegador_usuario
     conferir 'reconhece navegador em Flatpak aberto' '[ "$NAV_ID" = desktop:io.gitlab.librewolf-community.desktop ] && [ "$NAV_SANDBOX" = flatpak:io.gitlab.librewolf-community ] && [ "$NAV_TIPO" = firefox ]'
-    CMC_NAVEGADOR_PADRAO=''; CMC_ABERTOS=''; navegador_usuario
+    # Sem os navegadores conhecidos: a máquina do teste pode ter Chrome ou Firefox de verdade
+    CONHECIDOS=("${NAVEGADORES[@]}"); NAVEGADORES=()
+    CMC_NAVEGADOR_PADRAO=''; CMC_ABERTOS=''; navegador_usuario; NAVEGADORES=("${CONHECIDOS[@]}")
     conferir 'sem padrão e sem aberto: o primeiro instalado' '[ "$NAV_ID" = desktop:brave-browser.desktop ]'
     conferir 'ignora navegador oculto e os que não aceitam pasta de perfil' '! _navegadores_desktop | grep -q oculto && ! resolver_navegador desktop:org.gnome.Epiphany.desktop'
     : > "$CHAMADAS"; resolver_navegador desktop:zen.desktop; abrir_navegador_isolado "$CMC_MULTI/chatgpt/Teste" 'https://chatgpt.com/' app

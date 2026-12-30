@@ -752,6 +752,8 @@ function Get-ConversasParaTrazer($nome) {
         foreach ($tipo in 'claude-code-sessions', 'local-agent-mode-sessions') {
             $src = Join-Path $origem "$tipo\$uuid"
             if (-not (Test-Path $src)) { continue }
+            # Caminho curto (C:\Users\NOME~1) tem outro tamanho no FullName, e o Substring cortaria errado
+            $src = (Get-Item -LiteralPath $src).FullName
             Get-ChildItem $src -Recurse -File | ForEach-Object {
                 $dst = Join-Path $destRaiz "$tipo\$uuid\$($_.FullName.Substring($src.Length + 1))"
                 if (-not (Test-Path $dst)) { $itens += [pscustomobject]@{ De = $_.FullName; Para = $dst } }
