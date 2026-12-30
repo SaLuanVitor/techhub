@@ -72,6 +72,7 @@ function Get-ClaudeExe {
 }
 
 function Get-VersaoClaude {
+    if ($env:CMC_VERSAO_CLAUDE) { return $env:CMC_VERSAO_CLAUDE }   # só nos testes
     $pkg = Get-PacoteStore Claude
     if ($pkg) { return "$($pkg.Version) (Microsoft Store)" }
     $exe = Get-ClaudeExe

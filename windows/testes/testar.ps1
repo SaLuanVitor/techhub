@@ -379,6 +379,7 @@ try {
         $null = Rodar 'configurar.ps1' @('-Silencioso'); Wait-Falsos
         return ((Test-Path $anota) -and ((Get-Content $anota) -join ' ') -match 'Claude-Pessoal')
     }
+    $env:CMC_VERSAO_CLAUDE = '1.0.0 (Microsoft Store)'   # a máquina do teste pode não ter o Claude
     Conferir 'fechada pela Store (close-app) e versão nova: reabre' (Test-Reabriu 'Windows session ending (close-app) - quitting the app' '0.0.1 (Microsoft Store)')
     $atual = Get-Content $arqVersao -EA SilentlyContinue
     Conferir 'close-app sem versão nova (Windows desligando): não reabre' (-not (Test-Reabriu 'Windows session ending (close-app) - quitting the app' $atual))
@@ -391,6 +392,7 @@ try {
         Remove-Item $anota -EA SilentlyContinue
         Set-Content $logP ("{0} [info] Windows session ending (close-app) - quitting the app" -f (Get-Date).AddMinutes(-30).ToString('yyyy-MM-dd HH:mm:ss')); Set-Content $arqVersao '0.0.1 (Microsoft Store)'
         $null = Rodar 'configurar.ps1' @('-Silencioso'); Wait-Falsos; Test-Path $anota))
+    Remove-Item Env:CMC_VERSAO_CLAUDE
 
     Write-Host 'Reabrir as contas do Codex fechadas por uma atualização do Codex'
     $arqJson = Join-Path $env:CMC_DESTINO 'contas.json'; $jsonAntes = Get-Content $arqJson -Raw
